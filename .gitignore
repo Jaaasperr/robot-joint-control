@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+embedded_c/build/
+results-ci/
+*.exe
+*.dll
+*.so
