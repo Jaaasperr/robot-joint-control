@@ -1,5 +1,7 @@
 # robot-joint-control
 
+[![CI](https://github.com/Jaaasperr/robot-joint-control/actions/workflows/ci.yml/badge.svg)](https://github.com/Jaaasperr/robot-joint-control/actions/workflows/ci.yml)
+
 Closed-loop control, fault detection and safe-stop behaviour for a single
 robot joint (DC motor + gearbox + link under gravity), developed the way
 safety-relevant embedded software is developed:
