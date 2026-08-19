@@ -10,7 +10,7 @@ from python_sim import metrics as mx
 from python_sim import scenarios as sc
 from python_sim.fault_monitor import (FAULT_ENCODER_FROZEN, FAULT_ENCODER_JUMP,
                                       FAULT_OVERCURRENT, FAULT_STALL)
-from python_sim.simulation import Simulation
+from python_sim.simulation import Event, Simulation
 from python_sim.state_machine import State
 
 
@@ -88,3 +88,33 @@ def test_faults_stay_latched(logs):
         log = logs[name]
         first_fault = next(w for w in log.fault_word if w != 0)
         assert log.fault_word[-1] & first_fault
+
+
+def test_operator_reset_rejected_while_fault_source_is_active():
+    sim = Simulation()
+    sim.fsm.state = State.SAFE_STOP
+    sim.inject_encoder_freeze()
+
+    with pytest.raises(RuntimeError, match="clear the encoder fault"):
+        sim.request_reset()
+    assert sim.fsm.state is State.SAFE_STOP
+
+
+def test_cleared_fault_can_be_reset_to_ready_without_auto_restart():
+    sim = Simulation()
+    scenario = sc.encoder_freeze()
+    scenario.duration = 2.5
+
+    def recover_and_reset(system: Simulation) -> None:
+        system.restore_encoder()
+        system.request_reset()
+
+    scenario.events.append(Event(1.8, recover_and_reset,
+                                 "restore encoder and request operator reset"))
+    log = sim.run(scenario)
+
+    assert State.SAFE_STOP.value in log.state
+    assert log.state[-1] == State.READY.value
+    assert log.fault_word[-1] == 0
+    assert not sim.reset_requested
+    assert not sim.start_requested

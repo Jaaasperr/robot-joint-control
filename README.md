@@ -16,7 +16,7 @@ safety-relevant embedded software is developed:
    fault monitors re-implemented in allocation-free C99
    ([embedded_c/](embedded_c/)), with automated **Python ↔ C equivalence
    tests** proving the C behaves exactly like the validated prototype.
-5. **Verify automatically** — 47 Python tests + 27 C unit tests run on
+5. **Verify automatically** — 52 Python tests + 28 C unit tests run on
    every push via GitHub Actions.
 
 > **Scope disclaimer**: this is a personal, educational project. It is
@@ -66,6 +66,12 @@ stateDiagram-v2
 (feedback-free, so it works with a dead encoder), then `SAFE_STOP`
 disables the drive and engages the brake. `SAFE_STOP` is latched until an
 explicit reset with a clear fault word.
+
+The simulation exposes this recovery as `Simulation.request_reset()`.
+It accepts a reset only from `SAFE_STOP`, after known injected fault
+sources have been removed and motor current is below the safety limit.
+The reset clears monitor latches and returns the system to `READY`
+without automatically restarting motion.
 
 ## Results
 

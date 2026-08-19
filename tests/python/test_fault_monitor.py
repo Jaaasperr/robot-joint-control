@@ -115,6 +115,26 @@ def test_monitoring_disabled_gates_detection():
     assert word == FAULT_NONE
 
 
+def test_monitoring_disabled_breaks_partial_debounce_streak():
+    cfg = FaultMonitorConfig(overcurrent_ticks=3)
+    fm = FaultMonitor(cfg)
+    sig = healthy(current=50.0)
+
+    for _ in range(2):
+        sig["pos_meas"] += 0.001
+        assert fm.update(**sig) == FAULT_NONE
+    assert fm.overcurrent.counter == 2
+
+    sig["monitoring_enabled"] = False
+    sig["pos_meas"] += 0.001
+    assert fm.update(**sig) == FAULT_NONE
+    assert fm.overcurrent.counter == 0
+
+    sig["monitoring_enabled"] = True
+    sig["pos_meas"] += 0.001
+    assert fm.update(**sig) == FAULT_NONE
+
+
 def test_reset_clears_latches():
     fm = FaultMonitor(FaultMonitorConfig())
     fm.update(**healthy(pos_meas=0.5))

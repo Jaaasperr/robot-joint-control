@@ -206,6 +206,31 @@ static void test_monitoring_disabled_gates_detection(void)
     CHECK_EQ_INT(word, RJC_FAULT_NONE);
 }
 
+static void test_monitoring_disabled_breaks_partial_debounce_streak(void)
+{
+    rjc_fault_monitor_t fm;
+    rjc_fault_config_t cfg = base_cfg();
+    rjc_fault_signals_t sig = healthy();
+    cfg.overcurrent_ticks = 3U;
+    rjc_fault_monitor_init(&fm, &cfg);
+
+    sig.current = 50.0;
+    for (int k = 0; k < 2; k++) {
+        sig.pos_meas += 0.001;
+        CHECK_EQ_INT(rjc_fault_monitor_update(&fm, &sig), RJC_FAULT_NONE);
+    }
+    CHECK_EQ_INT(fm.overcurrent.counter, 2U);
+
+    sig.monitoring_enabled = false;
+    sig.pos_meas += 0.001;
+    CHECK_EQ_INT(rjc_fault_monitor_update(&fm, &sig), RJC_FAULT_NONE);
+    CHECK_EQ_INT(fm.overcurrent.counter, 0U);
+
+    sig.monitoring_enabled = true;
+    sig.pos_meas += 0.001;
+    CHECK_EQ_INT(rjc_fault_monitor_update(&fm, &sig), RJC_FAULT_NONE);
+}
+
 static void test_reset_clears_latches(void)
 {
     rjc_fault_monitor_t fm;
@@ -235,6 +260,7 @@ int main(void)
     RUN_TEST(test_first_sample_not_a_jump);
     RUN_TEST(test_tracking_error_detection);
     RUN_TEST(test_monitoring_disabled_gates_detection);
+    RUN_TEST(test_monitoring_disabled_breaks_partial_debounce_streak);
     RUN_TEST(test_reset_clears_latches);
     return TEST_SUMMARY();
 }

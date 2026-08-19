@@ -79,6 +79,15 @@ uint32_t rjc_fault_monitor_update(rjc_fault_monitor_t *fm,
                                   fabs_local(delta) > c->max_step_rad);
         (void)rjc_debounce_update(&fm->tracking,
                                   fabs_local(sig->pos_error) > c->tracking_err);
+    } else {
+        /* A disabled interval breaks each incomplete debounce streak.
+         * Latched monitors remain latched because debounce_update returns
+         * before changing their state. */
+        (void)rjc_debounce_update(&fm->overcurrent, false);
+        (void)rjc_debounce_update(&fm->stall, false);
+        (void)rjc_debounce_update(&fm->frozen, false);
+        (void)rjc_debounce_update(&fm->jump, false);
+        (void)rjc_debounce_update(&fm->tracking, false);
     }
 
     if (fm->overcurrent.latched) {

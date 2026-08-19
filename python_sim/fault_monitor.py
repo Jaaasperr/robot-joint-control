@@ -117,6 +117,13 @@ class FaultMonitor:
             self.frozen.update(frozen_now and effort > c.frozen_effort)
             self.jump.update(abs(delta) > c.max_step_rad)
             self.tracking.update(abs(pos_error) > c.tracking_err)
+        else:
+            # A disabled interval breaks every in-progress debounce streak.
+            # update(False) preserves an existing latch while clearing only
+            # counters that have not yet reached their threshold.
+            for monitor in (self.overcurrent, self.stall, self.frozen,
+                            self.jump, self.tracking):
+                monitor.update(False)
 
         word = FAULT_NONE
         if self.overcurrent.latched:

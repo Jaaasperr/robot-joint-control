@@ -79,6 +79,9 @@ class Simulation:
     def inject_encoder_dropout(self) -> None:
         self.encoder.mode = EncoderMode.DROPOUT
 
+    def restore_encoder(self) -> None:
+        self.encoder.mode = EncoderMode.OK
+
     def inject_block(self) -> None:
         self.motor.blocked = True
 
@@ -87,6 +90,27 @@ class Simulation:
 
     def set_load(self, tau: float) -> None:
         self.tau_ext = tau
+
+    def request_reset(self) -> None:
+        """Request a one-shot operator reset after the fault source is clear.
+
+        Reset is deliberately rejected while a known injected fault remains
+        or while current is still above the safe threshold.  Clearing the
+        latches also cancels auto-start, so recovery stops in READY and needs
+        a fresh start request.
+        """
+        if self.fsm.state is not State.SAFE_STOP:
+            raise RuntimeError("reset is only permitted from SAFE_STOP")
+        if self.encoder.mode is not EncoderMode.OK:
+            raise RuntimeError("clear the encoder fault before reset")
+        if self.motor.blocked:
+            raise RuntimeError("release the mechanical block before reset")
+        if abs(self.motor.state.i) > self.monitor.cfg.i_max:
+            raise RuntimeError("wait for motor current to return below the limit")
+
+        self.monitor.reset()
+        self.reset_requested = True
+        self.start_requested = False
 
     # -- main loop --------------------------------------------------------
     def run(self, scenario: Scenario) -> Log:
@@ -122,6 +146,7 @@ class Simulation:
             )
 
             # 3. Safety state machine.
+            state_before_step = self.fsm.state
             self.fsm.step(FsmInputs(
                 init_ok=True,
                 start_req=self.start_requested,
@@ -131,6 +156,8 @@ class Simulation:
                 reset_req=self.reset_requested,
             ))
             state = self.fsm.state
+            if state_before_step is State.SAFE_STOP and state is State.INIT:
+                self.reset_requested = False
 
             # 4. Act.
             if state == State.RUN:

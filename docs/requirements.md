@@ -1,9 +1,10 @@
 # Requirements
 
-Requirements-based development demonstrator: every requirement below is
-verified by at least one automated test (traceability table at the end)
-and the fault-detection/performance numbers are additionally reported in
-[results/summary.md](../results/summary.md).
+Requirements-based development demonstrator: every behavioural requirement
+below is verified by at least one automated test. Structural implementation
+constraints are verified by code review and CI, as identified in the
+traceability table. Fault-detection/performance numbers are additionally
+reported in [results/summary.md](../results/summary.md).
 
 Scope note: this is an educational simulation project. The requirements
 are written in the *style* of a medical-device software requirement set,
@@ -52,15 +53,15 @@ brake. Control and monitoring software runs at a 1 kHz tick.
 
 | Requirement | Verified by |
 |---|---|
-| REQ-CTRL-001 | design review of `python_sim/controller.py` / limits asserted indirectly by REQ-CTRL-005 test |
+| REQ-CTRL-001 | `tests/python/test_controller.py` |
 | REQ-CTRL-002/003/004 | `tests/python/test_scenarios.py::test_nominal_step_performance` |
 | REQ-CTRL-005 | `tests/python/test_scenarios.py::test_nominal_current_stays_below_trip_level` |
 | REQ-CTRL-006 | `tests/python/test_scenarios.py::test_load_disturbance_rejected` |
-| REQ-SAFE-001 | `tests/python/test_fault_monitor.py`, `tests/c/test_fault_monitor.c` |
+| REQ-SAFE-001 | `tests/python/test_fault_monitor.py`, `tests/c/test_fault_monitor.c` (including interrupted debounce streaks) |
 | REQ-SAFE-002/003/004 | `tests/python/test_scenarios.py::test_fault_detected_and_safe_stopped` |
 | REQ-SAFE-005 | `tests/python/test_scenarios.py::test_fault_detected_and_safe_stopped` |
 | REQ-SAFE-006 | `tests/python/test_scenarios.py::test_joint_at_rest_after_safe_stop` |
-| REQ-SAFE-007 | `tests/python/test_state_machine.py`, `tests/c/test_fsm.c` |
+| REQ-SAFE-007 | `tests/python/test_state_machine.py`, `tests/c/test_fsm.c`, `tests/python/test_scenarios.py::test_cleared_fault_can_be_reset_to_ready_without_auto_restart` |
 | REQ-SAFE-008 | `tests/python/test_state_machine.py::test_ramp_watchdog_forces_safe_stop`, `tests/c/test_fsm.c` |
 | REQ-IMPL-001 | code review of `embedded_c/` (no malloc/free; state in caller-owned structs) |
 | REQ-IMPL-002 | `tests/python/test_equivalence.py` |
